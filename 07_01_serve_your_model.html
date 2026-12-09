@@ -1,0 +1,783 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>7.1 Serve your architecture - Build and serve an LLM with MAX</title>
+
+
+        <!-- Custom HTML head -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:ital,wght@0,100..700;1,100..700&display=swap"
+            rel="stylesheet">
+        
+        <link rel="stylesheet" href="theme/css/custom.css">
+        <link rel="stylesheet" href="theme/css/highlight.css">
+        <link rel="stylesheet" id="theme">
+        
+        <!-- Additional meta tags -->
+        <meta property="og:title" content="Build an LLM from scratch with MAX">
+        <meta property="og:description" content="Learn by building LLMs from scratch with Modular's MAX framework">
+        <meta property="og:image" content="https://llm.modular.com/assets/social/modular-gpt-tutorial-metadata.png">
+        <meta property="og:url" content="https://llm.modular.com/">
+        <meta name="twitter:card" content="summary">
+        <meta name="twitter:image:alt" content="MAX Docs">
+        <meta name="twitter:title" content="Build an LLM from scratch with MAX">
+        <meta name="twitter:description" content="Learn by building LLMs from scratch with Modular's MAX framework">
+        <meta name="twitter:image" content="https://llm.modular.com/assets/social/modular-gpt-tutorial-metadata.png">
+        <link rel="icon" type="image/png" href="https://llm.modular.com/assets/icons/m-dark.svg">
+        <script>
+          !function(){var i="cioanalytics", analytics=(window[i]=window[i]||[]);if(!analytics.initialize)if(analytics.invoked)window.console&&console.error&&console.error("Snippet included twice.");else{analytics.invoked=!0;analytics.methods=["trackSubmit","trackClick","trackLink","trackForm","pageview","identify","reset","group","track","ready","alias","debug","page","once","off","on","addSourceMiddleware","addIntegrationMiddleware","setAnonymousId","addDestinationMiddleware"];analytics.factory=function(e){return function(){var t=Array.prototype.slice.call(arguments);t.unshift(e);analytics.push(t);return analytics}};for(var e=0;e<analytics.methods.length;e++){var key=analytics.methods[e];analytics[key]=analytics.factory(key)}analytics.load=function(key,e){var t=document.createElement("script");t.type="text/javascript";t.async=!0;t.setAttribute('data-global-customerio-analytics-key', i);t.src="https://cdp.customer.io/v1/analytics-js/snippet/" + key + "/analytics.min.js";var n=document.getElementsByTagName("script")[0];n.parentNode.insertBefore(t,n);analytics._writeKey=key;analytics._loadOptions=e};analytics.SNIPPET_VERSION="4.15.3";
+            analytics.load(
+              "c5c8ad95a28930735be9",
+              {
+                "integrations": {
+                    "Customer.io In-App Plugin": {
+                        anonymousInApp: true
+                    }
+                }
+              }
+            );
+            analytics.page();
+          }}();
+        </script>
+
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+
+        <meta name="description" content="Go from zero to serving: run a small LLM with MAX, rebuild it from scratch with max.nn and max.functional, then add sampling, a KV cache, batching and your own server.">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon.svg">
+        <link rel="shortcut icon" href="favicon.png">
+        <link rel="stylesheet" href="css/variables.css">
+        <link rel="stylesheet" href="css/general.css">
+        <link rel="stylesheet" href="css/chrome.css">
+        <link rel="stylesheet" href="css/print.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="FontAwesome/css/font-awesome.css">
+        <link rel="stylesheet" href="fonts/fonts.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="highlight-css" href="highlight.css">
+        <link rel="stylesheet" id="tomorrow-night-css" href="tomorrow-night.css">
+        <link rel="stylesheet" id="ayu-highlight-css" href="ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="theme/css/custom.css">
+        <link rel="stylesheet" href="theme/css/highlight.css">
+
+        <!-- MathJax -->
+        <script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.1/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "ayu";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc.js"></script>
+    </head>
+    <body>
+    <div id="body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden" checked>
+        <button id="vertical-sidebar-toggle" class="vertical-sidebar-toggle" aria-label="Toggle sidebar"></button>
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <button class="collapse-sidebar" aria-label="Collapse sidebar"></button>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <!-- Toggle color mode and talk to us buttons -->
+        <script>
+            document.addEventListener('click', function (event) {
+                if (!event.target.matches('.theme-toggle')) return;
+                event.preventDefault();
+                const prevTheme = theme;
+                html.classList.remove(theme);
+                const newTheme = prevTheme === 'ayu' ? 'light' : 'ayu'
+                html.classList.add(newTheme);
+                theme = newTheme
+                localStorage.setItem('mdbook-theme', theme);
+            }, false);
+        </script>
+
+        <div class="page-header">
+            <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                <i class="fa fa-bars"></i>
+            </label>
+            <div id="menu-bar" class="menu-bar">
+                <div class="left-buttons">
+                    <div class="logo-section">
+                        <a class="desktop-logo-link" href="https://modular.com"></a>
+                        <a class="mobile-logo-link" href="https://builds.modular.com"></a>
+                        <div class="slash">/</div>
+                        <a class="internal-link" href="">MAX LLM</a>
+                    </div>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Dark</button></li>
+                        </ul>
+                    </div>
+                <div class="right-buttons">
+                    <button id="search-toggle" class="icon-button" type="button" title="Search. (Shortkey: s)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="S" aria-controls="searchbar">
+                        <i class="fa fa-search"></i>
+                    </button>
+                    <button id="theme-toggle" class="icon-button theme-toggle-btn" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="false" aria-expanded="false">
+                        <i class="theme-toggle"></i>
+                    </button>
+                    <a class="menu-btn print" href="print.html" title="Print this book" aria-label="Print this book">
+                        <i id="print-button" class="fa fa-print"></i>
+                    </a>
+                    <a class="menu-btn" href="https://github.com/modular/max-llm-book" title="Git repository" aria-label="Git repository">
+                        <i id="git-repository-button" class="fa fa-github"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-wrapper" class="page-wrapper">
+            <div class="page">
+
+                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="71-serve-your-architecture"><a class="header" href="#71-serve-your-architecture">7.1 Serve your architecture</a></h1>
+<p><a href="https://colab.research.google.com/github/modular/max-llm-book/blob/main/notebooks/07_01_serve_your_model.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open in Colab" /></a>
+<a href="https://kaggle.com/kernels/welcome?src=https://github.com/modular/max-llm-book/blob/main/notebooks/07_01_serve_your_model.ipynb"><img src="https://kaggle.com/static/images/open-in-kaggle.svg" alt="Open in Kaggle" /></a>
+<a href="https://github.com/modular/max-llm-book/blob/main/notebooks/07_01_serve_your_model.ipynb"><img src="https://img.shields.io/badge/GitHub-notebook-black?logo=github" alt="View on GitHub" /></a></p>
+<p>In <a href="01_01_run_and_serve.html">Section 1.1</a> you served
+SmolLM2 with MAX’s own implementation. This section serves <em>yours</em>: the
+<code>LlamaForCausalLM</code> you wrote in
+<a href="01_06_full_model.html">Section 1.6</a>, behind the same
+<code>AutoPipeline</code> API and the same OpenAI-compatible server. MAX loads model code
+from outside its own package through <em>custom architectures</em>: a Python package
+that describes the model, which <code>max serve</code> imports with
+<code>--custom-architectures</code>.</p>
+<p>You register the model twice. The first registration runs your model
+unchanged and recomputes the whole sequence at every step. The second wraps
+your layers in a <em>decoder module</em> that reads keys and values from MAX’s paged
+KV cache, which is how MAX’s own architectures serve.</p>
+<details class="code-fold">
+<summary>Show the setup <span class="code-fold-lines">13 lines</span></summary>
+<pre><code class="language-python">import logging
+import time
+import warnings
+
+from max.pipelines import AutoPipeline
+from openai import OpenAI
+
+from minillm.config import MODEL_ID
+from minillm.server import start_max_serve
+
+logging.getLogger("max").setLevel(logging.ERROR)
+warnings.filterwarnings("ignore", message="The eager interpreter failed")
+PROMPT = ["The capital of France is"]
+</code></pre>
+</details>
+<p>First, the reference: SmolLM2 as MAX implements it, loaded with
+<code>AutoPipeline</code>.</p>
+<pre><code class="language-python">reference = AutoPipeline(MODEL_ID, quantization_encoding="float32")
+expected = reference(PROMPT, max_new_tokens=16, top_k=1)
+reference.close()
+expected
+</code></pre>
+<pre><code class="language-text">['The capital of France is Paris. Paris is the largest city in France and the capital of the French department']
+</code></pre>
+<h2 id="a-custom-architecture-package"><a class="header" href="#a-custom-architecture-package">A custom architecture package</a></h2>
+<p>A MAX architecture has three parts:</p>
+<ul>
+<li>A config class tells MAX the sizes it needs to plan memory before it loads
+anything: the number of layers, key/value heads, and head size. It also
+declares the supported encodings; this model computes in <code>float32</code>.</li>
+<li>A pipeline model loads the weights and runs the model. MAX gives it the
+checkpoint’s weights and, at each step, the request’s tokens, and it returns
+the next-token logits.</li>
+<li>A <code>SupportedArchitecture</code> ties them together under the name in the
+checkpoint’s <code>config.json</code>, here <code>LlamaForCausalLM</code>, along with the tokenizer
+and the weight format. <code>ARCHITECTURES</code> lists it for <code>--custom-architectures</code>
+to find.</li>
+</ul>
+<p>To keep this first version short, the pipeline model reruns the whole sequence
+at each step and serves one request at a time (<code>max_batch_size</code> is 1), like the
+generation loop in <a href="01_07_sampling.html">Section 1.7</a>.
+<a href="#a-decoder-on-the-paged-kv-cache">A decoder on the paged KV cache</a> below
+removes both limits.</p>
+<p>The package is one module, <code>minillm/serve/__init__.py</code>, which the cells below
+write part by part. The first imports what the package uses from MAX:</p>
+<details class="code-fold">
+<summary>Show the imports <span class="code-fold-lines">43 lines</span></summary>
+<pre><code class="language-python">from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from typing import ClassVar
+
+import numpy as np
+from max import functional as F
+from max.driver import CPU, Buffer, Device
+from max.dtype import DType
+from max.graph import TensorType
+from max.graph.weights import Weights, WeightsAdapter, WeightsFormat
+from max.nn import Embedding, Linear, Module, ModuleList, RMSNorm
+from max.nn.attention_mask import MHAMaskVariant
+from max.nn.common_layers.kv_cache import per_device_caches
+from max.nn.kernels import flash_attention_ragged, rope_split_store_ragged
+from max.nn.kv_cache import KVCacheInputs, KVCacheParams, PagedCacheValues
+from max.pipelines import upper_bounded_default
+from max.pipelines.context import TextContext
+from max.pipelines.lib import (
+    GraphRole,
+    MAXModelConfig,
+    ModelInputs,
+    ModelOutputs,
+    PipelineConfig,
+    PipelineModelWithKVCache,
+    SupportedArchitecture,
+    SupportedEncoding,
+    TextTokenizer,
+)
+from max.pipelines.lib.interfaces import (
+    ArchConfigWithAttentionKVCache,
+    ArchConfigWithStoredKVParams,
+)
+from max.pipelines.lib.role_contracts import DecoderInputs, DecoderOutputs
+from max.pipelines.lib.utils import parse_state_dict_from_weights
+from max.pipelines.modeling.types import PipelineTask
+from max.tensor import Tensor
+from transformers import AutoConfig
+
+from minillm.config import LlamaConfig
+from minillm.layers import MLP, rope_cos_sin
+from minillm.model import load_model
+</code></pre>
+</details>
+<p><small>Saved to <code>minillm/serve/__init__.py</code>.</small></p>
+<p>The config class reads the sizes from the checkpoint’s Hugging Face config.
+<code>ArchConfigWithStoredKVParams</code> adds <code>construct_kv_params</code>, which MAX calls to
+size the KV cache from those sizes. <code>llama_config</code> converts the same config to
+the <code>LlamaConfig</code> from
+<a href="01_03_tokens_and_weights.html">Section 1.3</a>:</p>
+<details class="code-fold">
+<summary>Show <code>MinillmArchConfig</code>, <code>llama_config</code> <span class="code-fold-lines">38 lines</span></summary>
+<pre><code class="language-python">@dataclass
+class MinillmArchConfig(
+    ArchConfigWithAttentionKVCache, ArchConfigWithStoredKVParams
+):
+    DEFAULT_ENCODING: ClassVar[SupportedEncoding] = "float32"
+    SUPPORTED_ENCODINGS: ClassVar[set[SupportedEncoding]] = {"float32"}
+
+    @property
+    def num_key_value_heads(self) -&gt; int:
+        return self.huggingface_config.num_key_value_heads
+
+    @property
+    def head_dim(self) -&gt; int:
+        return self.get_head_dim(self.huggingface_config)
+
+    @property
+    def num_layers(self) -&gt; int:
+        return self.huggingface_config.num_hidden_layers
+
+    @classmethod
+    def calculate_max_seq_len(
+        cls, huggingface_config: AutoConfig, model_config: MAXModelConfig
+    ) -&gt; int:
+        return upper_bounded_default(
+            upper_bound=huggingface_config.max_position_embeddings,
+            default=model_config.max_length,
+        )
+
+
+def llama_config(hf: AutoConfig) -&gt; LlamaConfig:
+    """Returns the checkpoint's sizes as a ``LlamaConfig``."""
+    return LlamaConfig(
+        **{
+            k: getattr(hf, k)
+            for k in LlamaConfig.__dataclass_fields__
+            if hasattr(hf, k)
+        }
+    )
+</code></pre>
+</details>
+<p><small>Saved to <code>minillm/serve/__init__.py</code>.</small></p>
+<p>The pipeline model’s main job is to build your model. <code>build_model</code> casts the
+checkpoint’s <code>bfloat16</code> weights to <code>float32</code>, builds your <code>LlamaForCausalLM</code> with
+<code>load_model</code> from <a href="01_06_full_model.html">Section 1.6</a>,
+and compiles it for any sequence length:</p>
+<pre><code class="language-python">def build_model(
+    config: LlamaConfig,
+    pipeline_config: PipelineConfig,
+    weights: Weights,
+    adapter: WeightsAdapter | None,
+    device: Device,
+) -&gt; Callable[[Tensor], Tensor]:
+    """Builds and compiles minillm's ``LlamaForCausalLM`` from a checkpoint."""
+    state = parse_state_dict_from_weights(pipeline_config, weights, adapter)
+    state = {name: w.astype(DType.float32) for name, w in state.items()}
+    model = load_model(config, state, device)
+    return model.compile(
+        TensorType(DType.int64, ("batch", "seq_len"), device=device)
+    )
+</code></pre>
+<p><small>Saved to <code>minillm/serve/__init__.py</code>.</small></p>
+<p>MAX constructs the pipeline model with a long list of arguments, which the
+constructor passes through before it calls <code>build_model</code>. <code>model_config_cls</code>
+names the config class, which MAX asks to size the KV cache.
+<code>prepare_initial_token_inputs</code> turns the request’s context into model inputs:
+here all of its tokens, since the model keeps no cache. <code>execute</code> runs the
+compiled model and returns the last position’s logits:</p>
+<details class="code-fold">
+<summary>Show <code>TokenInputs</code>, <code>MinillmPipelineModel</code> <span class="code-fold-lines">41 lines</span></summary>
+<pre><code class="language-python">@dataclass
+class TokenInputs(ModelInputs):
+    tokens: Buffer
+
+    @property
+    def buffers(self) -&gt; tuple[Buffer, ...]:
+        return (self.tokens,)
+
+
+class MinillmPipelineModel(PipelineModelWithKVCache[TextContext]):
+    model_config_cls: ClassVar[type[MinillmArchConfig]] = MinillmArchConfig
+
+    def __init__(self, *args: object, **kwargs: object) -&gt; None:
+        super().__init__(*args, **kwargs)
+        self.model = build_model(
+            llama_config(self.huggingface_config),
+            self.pipeline_config,
+            self.weights,
+            self.adapter,
+            self.devices[0],
+        )
+
+    def prepare_initial_token_inputs(
+        self,
+        replica_batches: Sequence[Sequence[TextContext]],
+        kv_cache_inputs: KVCacheInputs[Buffer, Buffer] | None = None,
+        return_n_logits: int = 1,
+    ) -&gt; TokenInputs:
+        ids = replica_batches[0][0].tokens.all
+        tokens = np.array([ids], dtype=np.int64)
+        inputs = TokenInputs(Buffer.from_numpy(tokens).to(self.devices[0]))
+        inputs.kv_cache_inputs = kv_cache_inputs
+        return inputs
+
+    def execute(self, model_inputs: ModelInputs) -&gt; ModelOutputs:
+        assert isinstance(model_inputs, TokenInputs)
+        logits = self.model(Tensor.from_dlpack(model_inputs.tokens))
+        last = Buffer.from_numpy(
+            np.ascontiguousarray(logits.to_numpy()[0, -1:, :])
+        ).to(self.devices[0])
+        return ModelOutputs(logits=last, next_token_logits=last)
+</code></pre>
+</details>
+<p><small>Saved to <code>minillm/serve/__init__.py</code>.</small></p>
+<p>Finally, <code>SupportedArchitecture</code> registers the parts under the checkpoint’s
+architecture name. <code>required_arguments</code> makes MAX serve one request at a time
+and turns off prefix caching, which this model can’t use:</p>
+<pre><code class="language-python">def tie_embeddings(state_dict: dict[str, Weights], **_: object) -&gt; dict:
+    """Loads the checkpoint as is, with the LM head sharing the embedding."""
+    weights = {name: w.data() for name, w in state_dict.items()}
+    weights.setdefault("lm_head.weight", weights["model.embed_tokens.weight"])
+    return weights
+
+
+minillm_arch = SupportedArchitecture(
+    name="LlamaForCausalLM",
+    task=PipelineTask.TEXT_GENERATION,
+    example_repo_ids=["HuggingFaceTB/SmolLM2-135M-Instruct"],
+    default_weights_format=WeightsFormat.safetensors,
+    default_encoding=MinillmArchConfig.DEFAULT_ENCODING,
+    supported_encodings=MinillmArchConfig.SUPPORTED_ENCODINGS,
+    pipeline_model=MinillmPipelineModel,
+    tokenizer=TextTokenizer,
+    context_type=TextContext,
+    multi_gpu_supported=False,
+    weight_adapters={WeightsFormat.safetensors: tie_embeddings},
+    config=MinillmArchConfig,
+    required_arguments={"enable_prefix_caching": False, "max_batch_size": 1},
+    supports_overlap_scheduler=False,
+    supports_device_graph_capture=False,
+)
+</code></pre>
+<p><small>Saved to <code>minillm/serve/__init__.py</code>.</small></p>
+<h2 id="use-it-in-python"><a class="header" href="#use-it-in-python">Use it in Python</a></h2>
+<p><code>custom_architectures</code> imports the package and registers its architectures,
+as <code>--custom-architectures</code> does for the CLI. A registered architecture with
+the same name as one of MAX’s replaces it in this process. MAX registers
+module-based implementations under the name with a <code>_ModuleV3</code> suffix and
+prefers them, so <code>prefer_module_v3=False</code> selects the <code>LlamaForCausalLM</code>
+registered above:</p>
+<pre><code class="language-python">ours = AutoPipeline(
+    MODEL_ID,
+    quantization_encoding="float32",
+    custom_architectures=["minillm.serve"],
+    prefer_module_v3=False,
+)
+result = ours(PROMPT, max_new_tokens=16, top_k=1)
+ours.close()
+print(result)
+print("same as MAX's implementation:", result == expected)
+assert result == expected
+</code></pre>
+<pre><code class="language-text">['The capital of France is Paris. Paris is the largest city in France and the capital of the French department']
+same as MAX's implementation: True
+</code></pre>
+<p>The pipeline model is yours, and its greedy output matches MAX’s
+implementation token for token.</p>
+<h2 id="a-decoder-on-the-paged-kv-cache"><a class="header" href="#a-decoder-on-the-paged-kv-cache">A decoder on the paged KV cache</a></h2>
+<p>The pipeline model above recomputes every token at every step and runs one
+request at a time. MAX’s own architectures don’t write a pipeline model.
+They register a <em>decoder module</em> for the <code>DECODER</code> role, and MAX builds the
+pipeline model around it. That pipeline model brings what
+<a href="ch05.html">Chapter 5</a> built by hand: continuous
+batching, a paged KV cache, and prefix caching.</p>
+<p>At each step, the decoder’s <code>forward</code> receives a <code>DecoderInputs</code>:</p>
+<ul>
+<li><code>tokens</code>: the new tokens of every request in the batch, concatenated into
+one <em>ragged</em> sequence. A request’s prompt arrives whole at its first step,
+and then one token per step.</li>
+<li><code>input_row_offsets</code>: where each request starts in <code>tokens</code>, plus the total
+length at the end.</li>
+<li><code>kv</code>: the paged KV cache. <code>per_device_caches</code> unpacks it into one
+<code>PagedCacheValues</code> per device.</li>
+</ul>
+<p>Your embedding, norms, and MLP work on ragged tokens unchanged, since they
+treat each token on its own. Only attention needs the cache, and two MAX
+kernels supply it. <code>rope_split_store_ragged</code> splits the fused Q/K/V
+projection, rotates the queries and keys, and writes the keys and values
+into the cache’s pages. <code>flash_attention_ragged</code> then attends each new query
+to its own request’s cached keys, with a causal mask. The kernels take the
+RoPE table packed as (cos, sin) pairs, which <code>rope_table</code> builds from your
+<code>rope_cos_sin</code> from
+<a href="01_04_building_blocks.html">Section 1.4</a>:</p>
+<details class="code-fold">
+<summary>Show <code>rope_table</code>, <code>PagedAttention</code> <span class="code-fold-lines">59 lines</span></summary>
+<pre><code class="language-python">def rope_table(config: LlamaConfig, length: int, device: Device) -&gt; Tensor:
+    """Returns the RoPE table as ``[length, head_dim]`` (cos, sin) pairs."""
+    cos, sin = rope_cos_sin(
+        config.head_dim, config.rope_theta, 0, length, device
+    )
+    half = config.head_dim // 2
+    pairs = F.stack([cos[:, :half], sin[:, :half]], axis=-1)
+    return pairs.reshape([length, config.head_dim])
+
+
+class PagedAttention(Module):
+    """Grouped-query attention that reads keys and values from the cache."""
+
+    def __init__(
+        self, config: LlamaConfig, kv_params: KVCacheParams, layer_idx: int
+    ) -&gt; None:
+        q_dim = config.num_attention_heads * config.head_dim
+        kv_dim = config.num_key_value_heads * config.head_dim
+        self.q_proj = Linear(config.hidden_size, q_dim, bias=False)
+        self.k_proj = Linear(config.hidden_size, kv_dim, bias=False)
+        self.v_proj = Linear(config.hidden_size, kv_dim, bias=False)
+        self.o_proj = Linear(q_dim, config.hidden_size, bias=False)
+        self.n_heads = config.num_attention_heads
+        self.head_dim = config.head_dim
+        self.kv_params = kv_params
+        self.layer_idx = layer_idx
+
+    def forward(
+        self,
+        x: Tensor,
+        kv: PagedCacheValues,
+        rope: Tensor,
+        input_row_offsets: Tensor,
+    ) -&gt; Tensor:
+        qkv = F.concat(
+            [self.q_proj(x), self.k_proj(x), self.v_proj(x)], axis=-1
+        )
+        # The kernels read the layer index on the host.
+        layer = F.constant(self.layer_idx, DType.uint32, device=CPU())
+        q = rope_split_store_ragged(
+            kv_params=self.kv_params,
+            qkv=qkv,
+            input_row_offsets=input_row_offsets,
+            freqs_cis=rope,
+            kv_collection=kv,
+            layer_idx=layer,
+            n_heads=self.n_heads,
+            interleaved=False,
+        )
+        out = flash_attention_ragged(
+            self.kv_params,
+            input=q.reshape([-1, self.n_heads, self.head_dim]),
+            input_row_offsets=input_row_offsets,
+            kv_collection=kv,
+            layer_idx=layer,
+            mask_variant=MHAMaskVariant.CAUSAL_MASK,
+            scale=self.head_dim**-0.5,
+        )
+        return self.o_proj(out.reshape([-1, self.n_heads * self.head_dim]))
+</code></pre>
+</details>
+<p><small>Saved to <code>minillm/serve/__init__.py</code>.</small></p>
+<p>The layer, the model, and the decoder mirror <code>DecoderLayer</code>, <code>LlamaModel</code>,
+and <code>LlamaForCausalLM</code> from
+<a href="01_06_full_model.html">Section 1.6</a>, with the same
+attribute names, so the checkpoint loads into them unchanged. MAX constructs
+the decoder as <code>MinillmDecoder(config)</code> from the config class. The decoder
+returns the logits of each request’s last token, the one its next token
+follows:</p>
+<details class="code-fold">
+<summary>Show <code>PagedDecoderLayer</code>, <code>PagedLlamaModel</code>, <code>MinillmDecoder</code> <span class="code-fold-lines">55 lines</span></summary>
+<pre><code class="language-python">class PagedDecoderLayer(Module):
+    def __init__(
+        self, config: LlamaConfig, kv_params: KVCacheParams, layer_idx: int
+    ) -&gt; None:
+        eps = config.rms_norm_eps
+        self.input_layernorm = RMSNorm(config.hidden_size, eps=eps)
+        self.self_attn = PagedAttention(config, kv_params, layer_idx)
+        self.post_attention_layernorm = RMSNorm(config.hidden_size, eps=eps)
+        self.mlp = MLP(config)
+
+    def forward(
+        self,
+        x: Tensor,
+        kv: PagedCacheValues,
+        rope: Tensor,
+        input_row_offsets: Tensor,
+    ) -&gt; Tensor:
+        h = self.input_layernorm(x)
+        x = x + self.self_attn(h, kv, rope, input_row_offsets)
+        return x + self.mlp(self.post_attention_layernorm(x))
+
+
+class PagedLlamaModel(Module):
+    def __init__(self, config: LlamaConfig, kv_params: KVCacheParams) -&gt; None:
+        self.embed_tokens = Embedding(config.vocab_size, dim=config.hidden_size)
+        self.layers = ModuleList(
+            [
+                PagedDecoderLayer(config, kv_params, i)
+                for i in range(config.num_hidden_layers)
+            ]
+        )
+        self.norm = RMSNorm(config.hidden_size, eps=config.rms_norm_eps)
+
+
+class MinillmDecoder(Module[[DecoderInputs], DecoderOutputs]):
+    def __init__(self, arch_config: MinillmArchConfig) -&gt; None:
+        self.config = llama_config(arch_config.huggingface_config)
+        self.max_seq_len = arch_config.max_seq_len
+        self.kv_params = arch_config.get_kv_params()
+        self.model = PagedLlamaModel(self.config, self.kv_params)
+        self.lm_head = Linear(
+            self.config.hidden_size, self.config.vocab_size, bias=False
+        )
+
+    def forward(self, inputs: DecoderInputs) -&gt; DecoderOutputs:
+        (kv,) = per_device_caches(self.kv_params, inputs.kv)
+        offsets = inputs.input_row_offsets
+        rope = rope_table(self.config, self.max_seq_len, inputs.tokens.device)
+        x = self.model.embed_tokens(inputs.tokens)
+        for layer in self.model.layers:
+            x = layer(x, kv, rope, offsets)
+        last = F.gather(x, offsets[1:] - 1, axis=0)
+        return DecoderOutputs(
+            next_token_logits=self.lm_head(self.model.norm(last))
+        )
+</code></pre>
+</details>
+<p><small>Saved to <code>minillm/serve/__init__.py</code>.</small></p>
+<p>The registration names the decoder under <code>modules</code> instead of a pipeline
+model. Its name, <code>LlamaForCausalLM_ModuleV3</code>, replaces MAX’s own module-based
+Llama, so MAX selects it by default:</p>
+<pre><code class="language-python">minillm_decoder_arch = SupportedArchitecture(
+    name="LlamaForCausalLM_ModuleV3",
+    task=PipelineTask.TEXT_GENERATION,
+    example_repo_ids=["HuggingFaceTB/SmolLM2-135M-Instruct"],
+    default_weights_format=WeightsFormat.safetensors,
+    default_encoding=MinillmArchConfig.DEFAULT_ENCODING,
+    supported_encodings=MinillmArchConfig.SUPPORTED_ENCODINGS,
+    modules={GraphRole.DECODER: MinillmDecoder},
+    tokenizer=TextTokenizer,
+    context_type=TextContext,
+    weight_adapters={WeightsFormat.safetensors: tie_embeddings},
+    config=MinillmArchConfig,
+    supports_overlap_scheduler=False,
+    supports_device_graph_capture=False,
+)
+ARCHITECTURES = [minillm_arch, minillm_decoder_arch]
+</code></pre>
+<p><small>Saved to <code>minillm/serve/__init__.py</code>.</small></p>
+<p>This time MAX batches requests. Two prompts run in one batch, and the first
+still matches MAX’s implementation:</p>
+<pre><code class="language-python">paged = AutoPipeline(
+    MODEL_ID,
+    quantization_encoding="float32",
+    custom_architectures=["minillm.serve"],
+    max_batch_size=2,
+)
+batch = paged(PROMPT + ["Once upon a time"], max_new_tokens=16, top_k=1)
+paged.close()
+for text in batch:
+    print(text)
+print("same as MAX's implementation:", batch[0] == expected[0])
+assert batch[0] == expected[0]
+</code></pre>
+<pre><code class="language-text">The capital of France is Paris. Paris is the largest city in France and the capital of the French department
+Once upon a time, I was a young man, a young woman, and a young man again
+same as MAX's implementation: True
+</code></pre>
+<h2 id="serve-it"><a class="header" href="#serve-it">Serve it</a></h2>
+<p>The same package serves over HTTP. <code>--custom-architectures minillm.serve</code>
+imports it, and MAX serves the decoder:</p>
+<pre><code class="language-python">start = time.perf_counter()
+server = start_max_serve(
+    MODEL_ID,
+    "--quantization-encoding",
+    "float32",
+    "--custom-architectures",
+    "minillm.serve",
+)
+print(f"server ready in {time.perf_counter() - start:.0f} s")
+
+client = OpenAI(base_url="http://localhost:8000/v1", api_key="unused")
+completion = client.completions.create(
+    model=MODEL_ID, prompt=PROMPT[0], max_tokens=16, temperature=0
+)
+print(PROMPT[0] + completion.choices[0].text)
+assert PROMPT[0] + completion.choices[0].text == expected[0]
+server.terminate()
+_ = server.wait()
+</code></pre>
+<pre><code class="language-text">server ready in 20 s
+The capital of France is Paris. Paris is the largest city in France and the capital of the French department
+</code></pre>
+<p>Your model now answers an OpenAI client exactly as MAX’s implementation does,
+on MAX’s paged KV cache and scheduler. The handbook’s
+<a href="https://handbook.modular.com/model-interaction/openai-compatible-api/">OpenAI-compatible API</a>
+page covers the request format. MAX’s guide to
+<a href="https://max.modular.com/develop/serve-custom-model-architectures">serving custom model architectures</a>
+covers the rest of a production architecture, such as weight adapters for
+other checkpoint formats and multi-GPU serving.</p>
+<h2 id="exercises"><a class="header" href="#exercises">Exercises</a></h2>
+<ol>
+<li>Register <code>Qwen3ForCausalLM</code> from
+<a href="06_01_qwen3.html">Section 6.1</a> as a decoder, and
+serve <code>Qwen/Qwen3-0.6B</code> through it. <code>rope_split_store_ragged</code> takes
+<code>q_norm_weight</code>, <code>k_norm_weight</code>, and <code>rms_norm_eps</code> for Qwen3’s per-head
+norms. Which parts of the package depend on the model class, and which
+work unchanged?</li>
+<li>Serve each registration in turn, <code>--no-prefer-module-v3</code> selecting the
+first, and measure both with <code>max benchmark</code> from
+<a href="07_02_benchmark_serving.html">Section 7.2</a>. How
+does throughput change as you raise <code>--max-concurrency</code>?</li>
+<li><code>rope_table</code> rebuilds the RoPE table at every step. Build it once in
+<code>MinillmDecoder.__init__</code> instead. Why does MAX then report the table as a
+weight missing from the checkpoint, and how could the weight adapter
+supply it?</li>
+</ol>
+<h2 id="next"><a class="header" href="#next">Next</a></h2>
+<p><a href="07_02_benchmark_serving.html">Section 7.2</a> measures the
+server under load with <code>max benchmark</code>.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="ch07.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+
+                            <a rel="next prefetch" href="07_02_benchmark_serving.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="ch07.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+
+                    <a rel="next prefetch" href="07_02_benchmark_serving.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+            </nav>
+
+        </div>
+
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr.min.js"></script>
+        <script src="mark.min.js"></script>
+        <script src="searcher.js"></script>
+
+        <script src="clipboard.min.js"></script>
+        <script src="highlight.js"></script>
+        <script src="book.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="theme/code-highlighting.js"></script>
+        <script src="theme/sidebar.js"></script>
+        <script src="theme/init-amplitude.js"></script>
+        <script src="theme/warning.js"></script>
+        <script src="theme/plotly-figures.js"></script>
+
+
+    </div>
+    </body>
+</html>
